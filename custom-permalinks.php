@@ -4,7 +4,7 @@ Plugin Name: Custom Permalinks
 Plugin URI: http://atastypixel.com/blog/wordpress/plugins/custom-permalinks/
 Donate link: http://atastypixel.com/blog/wordpress/plugins/custom-permalinks/
 Description: Set custom permalinks on a per-post basis
-Version: 0.7.22
+Version: 0.7.23
 Author: Michael Tyson
 Author URI: http://atastypixel.com/blog
 Text Domain: custom-permalinks
@@ -92,7 +92,6 @@ function custom_permalinks_term_link($permalink, $term) {
  * @since 0.1
  */
 function custom_permalinks_redirect() {
-  
   // Get request URI, strip parameters
   $url = parse_url(get_bloginfo('url')); 
   $url = isset($url['path']) ? $url['path'] : '';
@@ -673,9 +672,17 @@ function custom_permalinks_admin_rows() {
  * @since 0.1
  */
 function custom_permalinks_original_post_link($post_id) {
+  remove_filter( 'post_link', 'custom_permalinks_post_link', 'edit_files', 2 ); // original hook
+  remove_filter( 'post_type_link', 'custom_permalinks_post_link', 'edit_files', 2 );
+  
+  require_once ABSPATH . '/wp-admin/includes/post.php';
   list( $permalink, $post_name ) = get_sample_permalink( $post_id );
   $permalink = str_replace(array('%pagename%','%postname%'), $post_name, $permalink);
   $permalink = ltrim(str_replace(home_url(), '', $permalink), '/');
+  
+  add_filter( 'post_link', 'custom_permalinks_post_link', 'edit_files', 2 ); // original hook
+  add_filter( 'post_type_link', 'custom_permalinks_post_link', 'edit_files', 2 );
+  
   return $permalink;
 }
 
