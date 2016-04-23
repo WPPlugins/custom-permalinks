@@ -4,7 +4,7 @@ Plugin Name: Custom Permalinks
 Plugin URI: http://atastypixel.com/blog/wordpress/plugins/custom-permalinks/
 Donate link: http://atastypixel.com/blog/wordpress/plugins/custom-permalinks/
 Description: Set custom permalinks on a per-post basis
-Version: 0.7.21
+Version: 0.7.22
 Author: Michael Tyson
 Author URI: http://atastypixel.com/blog
 Text Domain: custom-permalinks
@@ -105,7 +105,7 @@ function custom_permalinks_redirect() {
   $original_permalink = '';
 
   // If the post/tag/category we're on has a custom permalink, get it and check against the request
-  if ( is_single() || is_page() ) {
+  if ( (is_single() || is_page()) && !empty($wp_query->post) ) {
     $post = $wp_query->post;
     $custom_permalink = get_post_meta( $post->ID, 'custom_permalink', true );
     $original_permalink = ( $post->post_type == 'page' ? custom_permalinks_original_page_link( $post->ID ) : custom_permalinks_original_post_link( $post->ID ) );
@@ -673,12 +673,10 @@ function custom_permalinks_admin_rows() {
  * @since 0.1
  */
 function custom_permalinks_original_post_link($post_id) {
-  remove_filter( 'post_link', 'custom_permalinks_post_link', 'edit_files', 2 ); // original hook
-  remove_filter( 'post_type_link', 'custom_permalinks_post_link', 'edit_files', 2 );
-  $originalPermalink = ltrim(str_replace(home_url(), '', get_permalink( $post_id )), '/');
-  add_filter( 'post_link', 'custom_permalinks_post_link', 'edit_files', 2 ); // original hook
-  add_filter( 'post_type_link', 'custom_permalinks_post_link', 'edit_files', 2 );
-  return $originalPermalink;
+  list( $permalink, $post_name ) = get_sample_permalink( $post_id );
+  $permalink = str_replace(array('%pagename%','%postname%'), $post_name, $permalink);
+  $permalink = ltrim(str_replace(home_url(), '', $permalink), '/');
+  return $permalink;
 }
 
 /**
@@ -688,12 +686,7 @@ function custom_permalinks_original_post_link($post_id) {
  * @since 0.4
  */
 function custom_permalinks_original_page_link($post_id) {
-  remove_filter( 'page_link', 'custom_permalinks_page_link', 'edit_files', 2 );
-  remove_filter( 'user_trailingslashit', 'custom_permalinks_trailingslash', 'edit_files', 2 );
-  $originalPermalink = ltrim(str_replace(home_url(), '', get_permalink( $post_id )), '/');
-  add_filter( 'user_trailingslashit', 'custom_permalinks_trailingslash', 'edit_files', 2 );
-  add_filter( 'page_link', 'custom_permalinks_page_link', 'edit_files', 2 );
-  return $originalPermalink;
+  return custom_permalinks_original_post_link($post_id);
 }
 
 
