@@ -693,7 +693,17 @@ function custom_permalinks_original_post_link($post_id) {
  * @since 0.4
  */
 function custom_permalinks_original_page_link($post_id) {
-  return custom_permalinks_original_post_link($post_id);
+    remove_filter( 'page_link', 'custom_permalinks_page_link', 'edit_files', 2 );
+    remove_filter( 'user_trailingslashit', 'custom_permalinks_trailingslash', 'edit_files', 2 );
+    
+    require_once ABSPATH . '/wp-admin/includes/post.php';
+    list( $permalink, $post_name ) = get_sample_permalink( $post_id );
+    $permalink = str_replace(array('%pagename%','%postname%'), $post_name, $permalink);
+    $permalink = ltrim(str_replace(home_url(), '', $permalink), '/');
+    
+    add_filter( 'user_trailingslashit', 'custom_permalinks_trailingslash', 'edit_files', 2 );
+    add_filter( 'page_link', 'custom_permalinks_page_link', 'edit_files', 2 );
+    return $permalink;
 }
 
 
