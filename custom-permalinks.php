@@ -4,7 +4,7 @@ Plugin Name: Custom Permalinks
 Plugin URI: http://atastypixel.com/blog/wordpress/plugins/custom-permalinks/
 Donate link: http://atastypixel.com/blog/wordpress/plugins/custom-permalinks/
 Description: Set custom permalinks on a per-post basis
-Version: 0.7.23
+Version: 0.7.25
 Author: Michael Tyson
 Author URI: http://atastypixel.com/blog
 Text Domain: custom-permalinks
@@ -161,20 +161,19 @@ function custom_permalinks_request($query) {
   if ( !$request ) return $query;
   
   // Queries are now WP3.9 compatible (by Steve from Sowmedia.nl)
-    $sql = $wpdb->prepare("SELECT $wpdb->posts.ID, $wpdb->postmeta.meta_value, $wpdb->posts.post_type FROM $wpdb->posts  ".
-              "LEFT JOIN $wpdb->postmeta ON ($wpdb->posts.ID = $wpdb->postmeta.post_id) WHERE ".
-              "  meta_key = 'custom_permalink' AND ".
-              "  meta_value != '' AND ".
-              "  ( LOWER(meta_value) = LEFT(LOWER('%s'), LENGTH(meta_value)) OR ".
-              "    LOWER(meta_value) = LEFT(LOWER('%s'), LENGTH(meta_value)) ) ".
-              "  AND post_status != 'trash' AND post_type != 'nav_menu_item'".
-              " ORDER BY LENGTH(meta_value) DESC, ".
-              " FIELD(post_status,'publish','private','draft','auto-draft','inherit'),".
-              " FIELD(post_type,'post','page'),".
-              "$wpdb->posts.ID ASC  LIMIT 1",
-      $request_noslash,
-      $request_noslash."/"
-        );
+  $sql = $wpdb->prepare("SELECT $wpdb->posts.ID, $wpdb->postmeta.meta_value, $wpdb->posts.post_type, $wpdb->posts.post_status FROM $wpdb->posts  ".
+            "LEFT JOIN $wpdb->postmeta ON ($wpdb->posts.ID = $wpdb->postmeta.post_id) WHERE ".
+            "  meta_key = 'custom_permalink' AND ".
+            "  meta_value != '' AND ".
+            "  ( LOWER(meta_value) = LEFT(LOWER('%s'), LENGTH(meta_value)) OR ".
+            "    LOWER(meta_value) = LEFT(LOWER('%s'), LENGTH(meta_value)) ) ".
+            "  AND post_status != 'trash' AND post_type != 'nav_menu_item'".
+            " ORDER BY LENGTH(meta_value) DESC, ".
+            " FIELD(post_status,'publish','private','draft','auto-draft','inherit'),".
+            " FIELD(post_type,'post','page'),".
+            "$wpdb->posts.ID ASC  LIMIT 1",
+    $request_noslash,
+    $request_noslash."/");
 
   $posts = $wpdb->get_results($sql);
 
@@ -184,12 +183,16 @@ function custom_permalinks_request($query) {
     // Preserve this url for later if it's the same as the permalink (no extra stuff)
     if ( $request_noslash == trim($posts[0]->meta_value,'/') ) 
       $_CPRegisteredURL = $request;
-        
-    $originalUrl =  preg_replace( '@/+@', '/', str_replace( trim( strtolower($posts[0]->meta_value),'/' ),
-                  ( $posts[0]->post_type == 'page' ? 
-                      custom_permalinks_original_page_link($posts[0]->ID) 
-                      : custom_permalinks_original_post_link($posts[0]->ID) ),
-                   strtolower($request_noslash) ) );
+    
+    if ( $posts[0]->post_status == 'draft' ) {
+      $originalUrl = "?p=" . $posts[0]->ID;
+    } else {
+      $originalUrl =  preg_replace( '@/+@', '/', str_replace( trim( strtolower($posts[0]->meta_value),'/' ),
+                    ( $posts[0]->post_type == 'page' ? 
+                        custom_permalinks_original_page_link($posts[0]->ID) 
+                        : custom_permalinks_original_post_link($posts[0]->ID) ),
+                     strtolower($request_noslash) ) );
+    }
   }
 
   if ( $originalUrl === NULL ) {
