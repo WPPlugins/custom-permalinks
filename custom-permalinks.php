@@ -4,13 +4,13 @@ Plugin Name: Custom Permalinks
 Plugin URI: http://atastypixel.com/blog/wordpress/plugins/custom-permalinks/
 Donate link: http://atastypixel.com/blog/wordpress/plugins/custom-permalinks/
 Description: Set custom permalinks on a per-post basis
-Version: 0.7.25
+Version: 0.7.26
 Author: Michael Tyson
 Author URI: http://atastypixel.com/blog
 Text Domain: custom-permalinks
 */
 
-/*  Copyright 2008-2015 Michael Tyson <michael@atastypixel.com>
+/*  Copyright 2008-2016 Michael Tyson <michael@atastypixel.com>
 
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -275,7 +275,7 @@ function custom_permalinks_trailingslash($string, $type) {
 
   if ( !trim($request) ) return $string;
 
-  if ( trim($_CPRegisteredURL,'/') == trim($request,'/') ) {
+  if ( trim($_CPRegisteredURL,'/') == trim($request,'/') && isset($url['path']) ) {
     return ($string{0} == '/' ? '/' : '') . trailingslashit($url['path']) . $_CPRegisteredURL;
   }
   return $string;
