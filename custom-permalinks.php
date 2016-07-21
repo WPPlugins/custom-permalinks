@@ -4,7 +4,7 @@ Plugin Name: Custom Permalinks
 Plugin URI: http://atastypixel.com/blog/wordpress/plugins/custom-permalinks/
 Donate link: http://atastypixel.com/blog/wordpress/plugins/custom-permalinks/
 Description: Set custom permalinks on a per-post basis
-Version: 0.7.26
+Version: 0.7.27
 Author: Michael Tyson
 Author URI: http://atastypixel.com/blog
 Text Domain: custom-permalinks
@@ -275,9 +275,13 @@ function custom_permalinks_trailingslash($string, $type) {
 
   if ( !trim($request) ) return $string;
 
-  if ( trim($_CPRegisteredURL,'/') == trim($request,'/') && isset($url['path']) ) {
-    return ($string{0} == '/' ? '/' : '') . trailingslashit($url['path']) . $_CPRegisteredURL;
-  }
+  if ( trim($_CPRegisteredURL,'/') == trim($request,'/') ) {
+		if( isset($url['path']) ){
+			return ($string{0} == '/' ? '/' : '') . trailingslashit($url['path']) . $_CPRegisteredURL;
+		}else{
+			return ($string{0} == '/' ? '/' : '') . $_CPRegisteredURL;
+		}
+	}
   return $string;
 }
 
@@ -293,7 +297,7 @@ function custom_permalinks_trailingslash($string, $type) {
  * @since 0.6
  */
 function custom_permalink_get_sample_permalink_html($html, $id, $new_title, $new_slug) {
-    $permalink = get_post_meta( $id, 'custom_permalink', true );
+  $permalink = get_post_meta( $id, 'custom_permalink', true );
   $post = &get_post($id);
   
   ob_start();
