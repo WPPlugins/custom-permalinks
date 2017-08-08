@@ -5,9 +5,9 @@
  * Plugin URI: https://wordpress.org/plugins/custom-permalinks/
  * Donate link: https://www.paypal.me/yasglobal
  * Description: Set custom permalinks on a per-post basis
- * Version: 0.9.1
- * Author: Michael Tyson
- * Author URI: http://atastypixel.com/blog
+ * Version: 0.9.3
+ * Author: Sami Ahmed Siddiqui
+ * Author URI: https://www.yasglobal.com/web-design-development/wordpress/custom-permalinks/
  * Text Domain: custom-permalinks
  */
 
@@ -29,8 +29,10 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
  */
 
+// Make sure we don't expose any info if called directly
 if ( ! defined( 'ABSPATH' ) ) {
-	exit; // don't access directly
+  echo 'Hi there!  I\'m just a plugin, not much I can do when called directly.';
+  exit;
 }
 
 /**
@@ -40,14 +42,16 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Filter to replace the post permalink with the custom one
- *
- * @package CustomPermalinks
- * @since 0.1
  */
 function custom_permalinks_post_link($permalink, $post) {
   $custom_permalink = get_post_meta( $post->ID, 'custom_permalink', true );
   if ( $custom_permalink ) {
-    return home_url()."/".$custom_permalink;
+    $post_type = isset($post->post_type) ? $post->post_type : 'post';
+    $language_code = apply_filters( 'wpml_element_language_code', null, array( 'element_id' => $post->ID, 'element_type' => $post_type ) );
+    if ( $language_code ) 
+		  return apply_filters( 'wpml_permalink', home_url()."/".$custom_permalink, $language_code );
+    else 
+      return apply_filters( 'wpml_permalink', home_url()."/".$custom_permalink );
   }
   
   return $permalink;
@@ -55,14 +59,15 @@ function custom_permalinks_post_link($permalink, $post) {
 
 /**
  * Filter to replace the page permalink with the custom one
- *
- * @package CustomPermalinks
- * @since 0.4
  */
 function custom_permalinks_page_link($permalink, $page) {
   $custom_permalink = get_post_meta( $page, 'custom_permalink', true );
-  if ( $custom_permalink ) {
-    return home_url()."/".$custom_permalink;
+  if ( $custom_permalink ) {    
+    $language_code = apply_filters( 'wpml_element_language_code', null, array( 'element_id' => $page, 'element_type' => 'page' ) );
+	  if ( $language_code )
+      return apply_filters( 'wpml_permalink', home_url()."/".$custom_permalink, $language_code );
+    else 
+      return apply_filters( 'wpml_permalink', home_url()."/".$custom_permalink );
   }
   
   return $permalink;
@@ -70,18 +75,21 @@ function custom_permalinks_page_link($permalink, $page) {
 
 /**
  * Filter to replace the term permalink with the custom one
- *
- * @package CustomPermalinks
- * @since 0.1
  */
 function custom_permalinks_term_link($permalink, $term) {
   $table = get_option('custom_permalink_table');
   if ( is_object($term) ) $term = $term->term_id;
   
   $custom_permalink = custom_permalinks_permalink_for_term($term);
-  
   if ( $custom_permalink ) {
-    return home_url()."/".$custom_permalink;
+    $taxonomy = get_term($term);
+    if ( isset($taxonomy) && isset($taxonomy->term_taxonomy_id) ) {
+      $term_type = isset($taxonomy->taxonomy) ? $taxonomy->taxonomy : 'category';
+      $language_code = apply_filters( 'wpml_element_language_code', null, array( 'element_id' => $taxonomy->term_taxonomy_id, 'element_type' => $term_type ) );
+		  return apply_filters( 'wpml_permalink', home_url()."/".$custom_permalink, $language_code );
+    } else {
+      return apply_filters( 'wpml_permalink', home_url()."/".$custom_permalink );
+    }
   }
   
   return $permalink;
@@ -280,8 +288,10 @@ function custom_permalinks_request($query) {
 function custom_permalinks_trailingslash($string, $type) {     
   global $_CPRegisteredURL;
 
+  remove_filter( 'user_trailingslashit', 'custom_permalinks_trailingslash', 10, 2 );
   $url = parse_url(get_bloginfo('url'));
   $request = ltrim(isset($url['path']) ? substr($string, strlen($url['path'])) : $string, '/');
+  add_filter( 'user_trailingslashit', 'custom_permalinks_trailingslash', 10, 2 );
 
   if ( !trim($request) ) return $string;
 
@@ -807,8 +817,7 @@ function custom_permalinks_check_conflicts($requested_url = '') {
   if ($requested_url == '') return;
   
   // Check if the Polylang Plugin is installed so, make changes in the URL
-  include_once( ABSPATH . 'wp-admin/includes/plugin.php' );
-  if (is_plugin_active("polylang/polylang.php")) {
+  if (defined( 'POLYLANG_VERSION' )) {
     $polylang_config = get_option('polylang');
     if ($polylang_config['force_lang'] == 1) {
 
